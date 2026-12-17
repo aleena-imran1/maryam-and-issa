@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Maryam &amp; Issa | Asian Clothing</title>
+<style>
+:root{--ink:#2b1d24;--plum:#6d1f42;--gold:#b8893b;--cream:#fbf6ee}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:system-ui,sans-serif;background:var(--cream);color:var(--ink);line-height:1.5}
+h1,h2,h3,.logo{font-family:Georgia,serif;font-weight:400}
+header{position:sticky;top:0;z-index:2;background:var(--cream);border-bottom:1px solid #e6d9c6;display:flex;justify-content:space-between;align-items:center;padding:12px 16px}
+.logo{font-size:1.4rem;color:var(--plum)}
+button,select,input,textarea{font:inherit}
+button{cursor:pointer;background:var(--plum);color:#fff;border:0;border-radius:4px;padding:9px 14px}
+.hero{background:var(--plum);color:#fff;text-align:center;padding:64px 16px}
+.hero h1{font-size:clamp(2rem,7vw,3.4rem)}
+.hero a{display:inline-block;margin-top:20px;background:var(--gold);color:#fff;padding:11px 24px;border-radius:4px;text-decoration:none}
+main,.about{max-width:1100px;margin:auto;padding:32px 16px}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 20px}
+.filters button{background:transparent;color:var(--plum);border:1px solid var(--plum)}
+.filters button.on{background:var(--plum);color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:18px}
+.card{background:#fff;border-radius:8px;overflow:hidden;border:1px solid #eee2d0}
+.pic{aspect-ratio:4/5;display:flex;align-items:center;justify-content:center;background:#f3eadc}
+.pic svg{width:65%}.pic img{width:100%;height:100%;object-fit:cover}
+.info{padding:12px}
+.row{display:flex;gap:8px;margin-top:8px}.row button{flex:1}
+select,input,textarea{border:1px solid #cbbba3;border-radius:4px;padding:8px;background:#fff;color:var(--ink)}
+aside{position:fixed;top:0;right:0;bottom:0;width:min(380px,100%);background:#fff;box-shadow:-4px 0 24px #0003;padding:16px;overflow:auto;z-index:3;display:none}
+aside.open{display:block}
+.top,.item{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.item{padding:10px 0;border-bottom:1px solid #eee}
+.small{padding:3px 10px}
+form{display:grid;gap:8px;margin-top:16px}
+footer{text-align:center;padding:24px;border-top:1px solid #e6d9c6}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">Maryam &amp; Issa</div>
+  <button id="openCart">Bag (<span id="count">0</span>)</button>
+</header>
+
+<section class="hero">
+  <h1>Asian clothing, made to celebrate</h1>
+  <p>Everyday kurtas to wedding wear for women, men and kids.</p>
+  <a href="#shop">Shop now</a>
+</section>
+
+<main id="shop">
+  <h2>Our collection</h2>
+  <div class="filters" id="filters"></div>
+  <div class="grid" id="grid"></div>
+</main>
+
+<section class="about">
+  <h2>About us</h2>
+  <p>Maryam &amp; Issa brings traditional Asian style to modern wardrobes.</p>
+</section>
+
+<footer>© 2026 Maryam &amp; Issa · <span id="contact"></span></footer>
+
+<aside id="cart" aria-label="Shopping bag">
+  <div class="top"><h2>Your bag</h2><button class="small" id="closeCart">Close</button></div>
+  <div id="items"></div>
+  <h3 id="total"></h3>
+  <form id="order">
+    <input name="name" placeholder="Full name" required>
+    <input name="phone" placeholder="Phone" required>
+    <textarea name="address" placeholder="Delivery address" rows="3" required></textarea>
+    <button>Send order by email</button>
+    <small>No payment is taken here. We'll contact you to confirm.</small>
+  </form>
+</aside>
+
+<script>
+/* ===== EDIT YOUR SHOP HERE ===== */
+const EMAIL = "youremail@example.com";
+const CURRENCY = "$";
+// To use a real photo: put it in your repo and add img:"photo1.jpg"
+const PRODUCTS = [
+  {id:1,name:"Embroidered Lawn Kurta",cat:"Women",price:35,color:"#1f6f6b"},
+  {id:2,name:"Shalwar Kameez Set",cat:"Women",price:55,color:"#a8324a"},
+  {id:3,name:"Festive Lehenga",cat:"Women",price:140,color:"#6d1f42"},
+  {id:4,name:"Classic Men's Kurta",cat:"Men",price:40,color:"#27405e"},
+  {id:5,name:"Wedding Sherwani",cat:"Men",price:180,color:"#7a5a22"},
+  {id:6,name:"Kids Eid Outfit",cat:"Kids",price:30,color:"#c2722b"}
+];
+/* =============================== */
+
+const $ = id => document.getElementById(id);
+const money = n => CURRENCY + n.toFixed(2);
+const art = c => `<svg viewBox="0 0 100 140" aria-hidden="true"><path fill="${c}" d="M35 8 L50 16 L65 8 L85 22 L96 70 L82 74 L73 42 L84 132 L16 132 L27 42 L18 74 L4 70 L15 22Z"/><path d="M50 16V62M22 122H78" stroke="#e8c67a" stroke-width="3" stroke-dasharray="4 3" fill="none"/></svg>`;
+
+let bag = [];
+try { bag = JSON.parse(localStorage.getItem("mi-bag")) || []; } catch {}
+
+function show(cat){
+  $("filters").innerHTML = ["All","Women","Men","Kids"].map(c =>
+    `<button class="${c===cat?"on":""}" data-cat="${c}">${c}</button>`).join("");
+  $("grid").innerHTML = PRODUCTS.filter(p => cat==="All" || p.cat===cat).map(p => `
+    <article class="card">
+      <div class="pic">${p.img ? `<img src="${p.img}" alt="${p.name}">` : art(p.color)}</div>
+      <div class="info">
+        <h3>${p.name}</h3><p>${money(p.price)}</p>
+        <div class="row">
+          <select id="size${p.id}" aria-label="Size"><option>S</option><option selected>M</option><option>L</option><option>XL</option></select>
+          <button data-add="${p.id}">Add to bag</button>
+        </div>
+      </div>
+    </article>`).join("");
+}
+
+const lines = () => bag.map(i => ({...i, p: PRODUCTS.find(p => p.id===i.id)})).filter(i => i.p);
+const total = () => lines().reduce((s,i) => s + i.p.price*i.qty, 0);
+
+function drawBag(){
+  $("items").innerHTML = lines().map(i => `
+    <div class="item">
+      <span>${i.p.name} (${i.size}) × ${i.qty}<br>${money(i.p.price*i.qty)}</span>
+      <button class="small" data-remove="${i.id}-${i.size}">Remove</button>
+    </div>`).join("") || "<p>Your bag is empty.</p>";
+  $("total").textContent = "Total: " + money(total());
+  $("count").textContent = lines().reduce((s,i) => s+i.qty, 0);
+  try { localStorage.setItem("mi-bag", JSON.stringify(bag)); } catch {}
+}
+
+document.addEventListener("click", e => {
+  const d = e.target.dataset;
+  if (d.cat) show(d.cat);
+  if (d.add){
+    const id = +d.add, size = $("size"+id).value;
+    const found = bag.find(i => i.id===id && i.size===size);
+    found ? found.qty++ : bag.push({id,size,qty:1});
+    drawBag(); $("cart").classList.add("open");
+  }
+  if (d.remove){ bag = bag.filter(i => `${i.id}-${i.size}` !== d.remove); drawBag(); }
+});
+$("openCart").onclick = () => $("cart").classList.add("open");
+$("closeCart").onclick = () => $("cart").classList.remove("open");
+$("order").onsubmit = e => {
+  e.preventDefault();
+  if (!lines().length) return alert("Your bag is empty.");
+  const f = new FormData(e.target);
+  const body = lines().map(i => `${i.qty} x ${i.p.name} (${i.size})`).join("\n")
+    + `\nTotal: ${money(total())}\n\nName: ${f.get("name")}\nPhone: ${f.get("phone")}\nAddress: ${f.get("address")}`;
+  location.href = `mailto:${EMAIL}?subject=${encodeURIComponent("New order - Maryam & Issa")}&body=${encodeURIComponent(body)}`;
+};
+$("contact").textContent = EMAIL;
+show("All"); drawBag();
+</script>
+</body>
+</html>
